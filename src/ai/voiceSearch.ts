@@ -1,5 +1,14 @@
 import { VoiceSearchResult } from './types';
 
+export type VoiceEngineStatus = 
+  | 'Ready'
+  | 'Listening'
+  | 'Processing'
+  | 'Permission Required'
+  | 'Unsupported Browser'
+  | 'Preview Restricted'
+  | 'Offline';
+
 // Web Speech API interface definitions
 interface SpeechRecognitionEvent {
   resultIndex: number;
@@ -18,6 +27,7 @@ interface SpeechRecognitionInstance {
   lang: string;
   start: () => void;
   stop: () => void;
+  onstart?: () => void;
   onresult: (event: SpeechRecognitionEvent) => void;
   onerror: (event: { error: string }) => void;
   onend: () => void;
@@ -32,10 +42,25 @@ declare global {
 
 export class VoiceSearchEngine {
   private activeRecognition: SpeechRecognitionInstance | null = null;
+  private isRetryingAfterPermission: boolean = false;
 
   public checkSupport(): boolean {
     if (typeof window === 'undefined') return false;
     return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  }
+
+  public isInIframePreview(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }
+
+  public isOnline(): boolean {
+    if (typeof window === 'undefined') return true;
+    return navigator.onLine !== false;
   }
 
   public stopListening(): void {
@@ -49,18 +74,45 @@ export class VoiceSearchEngine {
     }
   }
 
-  public listen(
+  public async requestMicrophonePermission(): Promise<boolean> {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      return false;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public async listen(
     onResult: (result: VoiceSearchResult) => void,
-    onError: (errorMsg: string) => void
-  ): void {
+    onError: (errorMsg: string, status: VoiceEngineStatus) => void,
+    onStatusChange?: (status: VoiceEngineStatus) => void
+  ): Promise<void> {
     this.stopListening();
+
+    if (!this.isOnline()) {
+      onError('Device is offline. Voice recognition requires an active network connection.', 'Offline');
+      return;
+    }
 
     const SpeechRec = typeof window !== 'undefined'
       ? (window.SpeechRecognition || window.webkitSpeechRecognition)
       : null;
 
     if (!SpeechRec) {
-      onError('Voice recognition is not supported in this browser environment.');
+      onError('Voice recognition is not supported in this browser. Tap or type a command below.', 'Unsupported Browser');
+      return;
+    }
+
+    onStatusChange?.('Permission Required');
+    const micGranted = await this.requestMicrophonePermission();
+
+    if (!micGranted && this.isInIframePreview()) {
+      onError('Voice recognition is not available in this preview. Use the deployed app or tap the command buttons.', 'Preview Restricted');
       return;
     }
 
@@ -71,7 +123,12 @@ export class VoiceSearchEngine {
       recognition.interimResults = false;
       recognition.lang = 'en-US';
 
+      recognition.onstart = () => {
+        onStatusChange?.('Listening');
+      };
+
       recognition.onresult = (event: SpeechRecognitionEvent) => {
+        onStatusChange?.('Processing');
         this.activeRecognition = null;
         if (event.results && event.results[0] && event.results[0][0]) {
           const transcript = event.results[0][0].transcript.toLowerCase().trim();
@@ -83,14 +140,31 @@ export class VoiceSearchEngine {
       recognition.onerror = (err) => {
         this.activeRecognition = null;
         const errType = err?.error || '';
+
         if (errType === 'not-allowed' || errType === 'service-not-allowed' || errType === 'permission-denied') {
-          onError('Microphone access is turned off or restricted.');
+          if (!this.isRetryingAfterPermission && micGranted) {
+            this.isRetryingAfterPermission = true;
+            setTimeout(() => {
+              this.listen(onResult, onError, onStatusChange);
+            }, 300);
+            return;
+          }
+          this.isRetryingAfterPermission = false;
+          if (this.isInIframePreview()) {
+            onError('Voice recognition is not available in this preview. Use the deployed app or tap the command buttons.', 'Preview Restricted');
+          } else {
+            onError('Microphone access was denied or restricted. Please grant microphone permission.', 'Permission Required');
+          }
         } else if (errType === 'no-speech') {
-          onError('No speech detected. Speak clearly or tap a command below.');
+          onError('No speech detected. Speak clearly or tap a command below.', 'Ready');
         } else if (errType === 'audio-capture') {
-          onError('No microphone found on your device.');
+          onError('No microphone was found on your device.', 'Unsupported Browser');
+        } else if (errType === 'network') {
+          onError('Network connection error while connecting to voice service.', 'Offline');
+        } else if (errType === 'aborted') {
+          onStatusChange?.('Ready');
         } else {
-          onError('Microphone input is currently unavailable.');
+          onError('Microphone input is currently unavailable. Tap or type a command below.', 'Ready');
         }
       };
 
@@ -99,9 +173,13 @@ export class VoiceSearchEngine {
       };
 
       recognition.start();
-    } catch (err) {
+    } catch {
       this.activeRecognition = null;
-      onError('Microphone access is currently unavailable.');
+      if (this.isInIframePreview()) {
+        onError('Voice recognition is not available in this preview. Use the deployed app or tap the command buttons.', 'Preview Restricted');
+      } else {
+        onError('Voice input is unavailable. Tap or type a command below.', 'Ready');
+      }
     }
   }
 
@@ -173,3 +251,4 @@ export class VoiceSearchEngine {
 }
 
 export const voiceSearchEngine = new VoiceSearchEngine();
+

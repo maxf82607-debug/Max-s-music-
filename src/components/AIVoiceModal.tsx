@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Mic, MicOff, X, Sparkles, Send, Volume2, CheckCircle2 } from 'lucide-react';
-import { voiceSearchEngine } from '../ai/voiceSearch';
+import { Mic, MicOff, X, Sparkles, Send, ShieldAlert, WifiOff, AlertCircle } from 'lucide-react';
+import { voiceSearchEngine, VoiceEngineStatus } from '../ai/voiceSearch';
 import { VoiceSearchResult } from '../ai/types';
 
 interface AIVoiceModalProps {
@@ -14,62 +14,62 @@ export const AIVoiceModal: React.FC<AIVoiceModalProps> = ({
   onClose,
   onVoiceCommand
 }) => {
-  const [isListening, setIsListening] = useState(false);
+  const [engineStatus, setEngineStatus] = useState<VoiceEngineStatus>('Ready');
   const [transcript, setTranscript] = useState('');
   const [textInput, setTextInput] = useState('');
-  const [statusMessage, setStatusMessage] = useState('Listening... Speak now!');
-  const [isSupported, setIsSupported] = useState(true);
+  const [statusMessage, setStatusMessage] = useState('Listening... Speak a command like "Play Afrobeats"');
 
   useEffect(() => {
     if (isOpen) {
       setTextInput('');
       setTranscript('');
-      const supported = voiceSearchEngine.checkSupport();
-      setIsSupported(supported);
-      if (supported) {
-        startListening();
+      const isSupported = voiceSearchEngine.checkSupport();
+      const inPreview = voiceSearchEngine.isInIframePreview();
+
+      if (!isSupported) {
+        setEngineStatus('Unsupported Browser');
+        setStatusMessage('Voice recognition is not supported in this browser. Tap or type a command below.');
+      } else if (inPreview) {
+        setEngineStatus('Preview Restricted');
+        setStatusMessage('Voice recognition is not available in this preview. Use the deployed app or tap the command buttons.');
       } else {
-        setIsListening(false);
-        setStatusMessage('Voice recognition is not available in this browser. Tap or type a command below.');
+        setEngineStatus('Ready');
+        startListening();
       }
     } else {
       voiceSearchEngine.stopListening();
-      setIsListening(false);
+      setEngineStatus('Ready');
       setTranscript('');
     }
   }, [isOpen]);
 
   const startListening = () => {
-    const supported = voiceSearchEngine.checkSupport();
-    if (!supported) {
-      setIsSupported(false);
-      setIsListening(false);
-      setStatusMessage('Voice recognition is not supported in this environment. Tap or type a command below.');
-      return;
-    }
-
-    setIsListening(true);
-    setStatusMessage('Listening... Speak a command like "Play Afrobeats"');
+    setEngineStatus('Listening');
+    setStatusMessage('Listening... Speak a command now!');
 
     voiceSearchEngine.listen(
       (result) => {
-        setIsListening(false);
+        setEngineStatus('Processing');
         setTranscript(result.transcript);
         setStatusMessage(result.message);
         setTimeout(() => {
           onVoiceCommand(result);
           onClose();
-        }, 1000);
+        }, 800);
       },
-      (errorMsg) => {
-        setIsListening(false);
-        setStatusMessage(errorMsg || 'Microphone access is restricted. Tap or type a command below.');
+      (errorMsg, status) => {
+        setEngineStatus(status);
+        setStatusMessage(errorMsg);
+      },
+      (status) => {
+        setEngineStatus(status);
       }
     );
   };
 
   const handleSimulatedCommand = (cmdText: string) => {
     if (!cmdText.trim()) return;
+    setEngineStatus('Processing');
     const result = voiceSearchEngine.parseVoiceCommand(cmdText);
     setTranscript(cmdText);
     setStatusMessage(result.message);
@@ -89,6 +89,48 @@ export const AIVoiceModal: React.FC<AIVoiceModalProps> = ({
 
   if (!isOpen) return null;
 
+  const getStatusBadge = () => {
+    switch (engineStatus) {
+      case 'Listening':
+        return {
+          text: 'Listening...',
+          color: 'bg-[#00C2FF]/20 text-[#00C2FF] border-[#00C2FF]/40 animate-pulse'
+        };
+      case 'Processing':
+        return {
+          text: 'Processing...',
+          color: 'bg-purple-500/20 text-purple-300 border-purple-500/40 animate-pulse'
+        };
+      case 'Permission Required':
+        return {
+          text: 'Microphone Permission Needed',
+          color: 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+        };
+      case 'Preview Restricted':
+        return {
+          text: 'Preview Restricted',
+          color: 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+        };
+      case 'Offline':
+        return {
+          text: 'Offline Mode',
+          color: 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+        };
+      case 'Unsupported Browser':
+        return {
+          text: 'Unsupported Browser',
+          color: 'bg-gray-500/20 text-gray-300 border-gray-500/40'
+        };
+      default:
+        return {
+          text: 'Ready',
+          color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+        };
+    }
+  };
+
+  const statusBadge = getStatusBadge();
+
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
       <div className="bg-[#030712] border border-[#00C2FF]/40 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl relative space-y-5">
@@ -99,28 +141,37 @@ export const AIVoiceModal: React.FC<AIVoiceModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00C2FF]/10 text-[#00C2FF] border border-[#00C2FF]/30 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" /> Max Fire Voice AI
           </div>
+          <span className={`text-[10px] uppercase font-mono px-2.5 py-0.5 rounded-full border ${statusBadge.color}`}>
+            • {statusBadge.text}
+          </span>
         </div>
 
         {/* Pulse Mic Circle */}
         <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
-          {isListening && (
+          {engineStatus === 'Listening' && (
             <div className="absolute inset-0 rounded-full bg-[#00C2FF]/20 animate-ping" />
           )}
           <button
             onClick={startListening}
-            title={isListening ? 'Listening...' : 'Click to retry microphone'}
+            title={engineStatus === 'Listening' ? 'Listening...' : 'Click to retry microphone'}
             className={`w-20 h-20 rounded-full flex items-center justify-center text-white shadow-2xl transition-all ${
-              isListening
+              engineStatus === 'Listening'
                 ? 'bg-gradient-to-tr from-[#0057B8] via-[#00C2FF] to-[#FFC107] scale-105 shadow-[#00C2FF]/50'
                 : 'bg-[#001F54] border border-[#00C2FF]/40 hover:border-[#00C2FF]'
             }`}
           >
-            {isListening ? (
+            {engineStatus === 'Listening' ? (
               <Mic className="w-8 h-8 animate-bounce" />
+            ) : engineStatus === 'Preview Restricted' || engineStatus === 'Permission Required' ? (
+              <ShieldAlert className="w-8 h-8 text-amber-400" />
+            ) : engineStatus === 'Offline' ? (
+              <WifiOff className="w-8 h-8 text-rose-400" />
+            ) : engineStatus === 'Unsupported Browser' ? (
+              <AlertCircle className="w-8 h-8 text-gray-400" />
             ) : (
               <MicOff className="w-8 h-8 text-gray-400" />
             )}
@@ -128,7 +179,7 @@ export const AIVoiceModal: React.FC<AIVoiceModalProps> = ({
         </div>
 
         <div>
-          <p className="text-sm font-bold text-white min-h-[2rem]">
+          <p className="text-sm font-bold text-white min-h-[2.5rem] flex items-center justify-center px-2">
             {transcript ? `"${transcript}"` : statusMessage}
           </p>
           <p className="text-xs text-gray-400 mt-1">Hands-free speech control powered by Max Fire AI</p>
@@ -177,4 +228,5 @@ export const AIVoiceModal: React.FC<AIVoiceModalProps> = ({
     </div>
   );
 };
+
 
