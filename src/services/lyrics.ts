@@ -37,36 +37,50 @@ export async function fetchLyrics(trackTitle: string, artistName: string): Promi
   const cleanArtist = artistName.replace(/\s*[\(\[].*?[\)\]]\s*/g, '').trim();
 
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
+
     const url = `https://lrclib.net/api/get?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      // Fallback search
-      const searchUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle + ' ' + cleanArtist)}`;
-      const searchRes = await fetch(searchUrl);
-      if (searchRes.ok) {
-        const results = await searchRes.json();
-        if (Array.isArray(results) && results.length > 0) {
-          const best = results[0];
+    const res = await fetch(url, { signal: controller.signal }).catch(() => null);
+    clearTimeout(timeoutId);
+
+    if (res && res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && (data.plainLyrics || data.syncedLyrics)) {
+        return {
+          plainLyrics: data.plainLyrics,
+          syncedLyrics: data.syncedLyrics,
+          trackName: data.trackName || trackTitle,
+          artistName: data.artistName || artistName
+        };
+      }
+    }
+
+    // Fallback search
+    const searchController = new AbortController();
+    const searchTimeoutId = setTimeout(() => searchController.abort(), 4000);
+    const searchUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle + ' ' + cleanArtist)}`;
+    const searchRes = await fetch(searchUrl, { signal: searchController.signal }).catch(() => null);
+    clearTimeout(searchTimeoutId);
+
+    if (searchRes && searchRes.ok) {
+      const results = await searchRes.json().catch(() => null);
+      if (Array.isArray(results) && results.length > 0) {
+        const best = results[0];
+        if (best.plainLyrics || best.syncedLyrics) {
           return {
             plainLyrics: best.plainLyrics,
             syncedLyrics: best.syncedLyrics,
-            trackName: best.trackName,
-            artistName: best.artistName
+            trackName: best.trackName || trackTitle,
+            artistName: best.artistName || artistName
           };
         }
       }
-      return null;
     }
 
-    const data = await res.json();
-    return {
-      plainLyrics: data.plainLyrics,
-      syncedLyrics: data.syncedLyrics,
-      trackName: data.trackName,
-      artistName: data.artistName
-    };
-  } catch (err) {
-    console.error('Error fetching lyrics from LRCLIB:', err);
+    return null;
+  } catch (_err) {
+    // Graceful fallback when LRCLIB service is unreachable
     return null;
   }
 }

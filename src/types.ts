@@ -7,6 +7,8 @@ export interface Track {
   duration?: number; // in seconds
   genre?: string;
   isLocal?: boolean;
+  isDownloaded?: boolean;
+  isPhoneTrack?: boolean;
   fileBlobUrl?: string;
   userHandle?: string;
 }
@@ -35,7 +37,7 @@ export interface UserProfile {
   photoURL: string | null;
 }
 
-export type ActiveTab = 'home' | 'search' | 'radio' | 'podcasts' | 'firemix' | 'library' | 'profile';
+export type ActiveTab = 'home' | 'search' | 'radio' | 'podcasts' | 'firemix' | 'library' | 'profile' | 'admin' | 'artist' | 'ai';
 
 export interface PodcastEpisode {
   id: string;

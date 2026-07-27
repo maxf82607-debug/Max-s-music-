@@ -48,9 +48,9 @@ export async function loginWithGoogle(): Promise<UserProfile | null> {
     const fb = getFirebaseInstance();
     if (!fb || !fb.auth) {
       return {
-        uid: 'local_listener_user',
-        email: 'listener@maxfire.app',
-        displayName: 'MAX FIRE Listener',
+        uid: 'local_member_user',
+        email: 'user@maxfire.app',
+        displayName: 'MAX FIRE Member',
         photoURL: ''
       };
     }
@@ -68,9 +68,9 @@ export async function loginWithGoogle(): Promise<UserProfile | null> {
     console.warn("Google sign in notice - using local session fallback:", err.message || err);
     // Return local profile session fallback on invalid API key or closed popup
     return {
-      uid: 'local_listener_user',
-      email: 'listener@maxfire.app',
-      displayName: 'MAX FIRE Listener',
+      uid: 'local_member_user',
+      email: 'user@maxfire.app',
+      displayName: 'MAX FIRE Member',
       photoURL: ''
     };
   }

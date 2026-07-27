@@ -34,20 +34,20 @@ export const TrackListItem: React.FC<TrackListItemProps> = ({
   return (
     <div
       onClick={() => onPlay(track)}
-      className={`group flex items-center justify-between p-2 sm:p-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent ${
+      className={`group flex items-center justify-between p-2 sm:p-2.5 rounded-xl cursor-pointer transition-all duration-200 border ${
         isCurrent
-          ? 'bg-[#001F54]/20 border-[#001F54]/50'
-          : 'hover:bg-[#0A0A0A] hover:border-[#111111]'
+          ? 'bg-[#001F54]/40 border-[#00C2FF]/50 shadow-[0_0_12px_rgba(0,194,255,0.2)]'
+          : 'border-transparent hover:bg-[#0B1528] hover:border-[#001F54]'
       }`}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
         {index !== undefined && (
-          <span className={`text-xs font-mono w-5 text-center flex-shrink-0 ${isCurrent ? 'text-[#0057B8] font-bold' : 'text-[#B3B3B3]'}`}>
+          <span className={`text-xs font-mono w-5 text-center flex-shrink-0 ${isCurrent ? 'text-[#00C2FF] font-bold' : 'text-[#B3B3B3]'}`}>
             {isCurrent && isPlaying ? (
               <span className="flex items-end justify-center space-x-0.5 h-3">
-                <span className="w-0.5 bg-[#001F54] h-2 animate-eq-1" />
-                <span className="w-0.5 bg-[#001F54] h-3 animate-eq-2" />
-                <span className="w-0.5 bg-[#001F54] h-1 animate-eq-3" />
+                <span className="w-0.5 bg-[#00C2FF] h-2 animate-eq-1" />
+                <span className="w-0.5 bg-[#00C2FF] h-3 animate-eq-2" />
+                <span className="w-0.5 bg-[#00C2FF] h-1 animate-eq-3" />
               </span>
             ) : (
               index + 1
@@ -55,7 +55,7 @@ export const TrackListItem: React.FC<TrackListItemProps> = ({
           </span>
         )}
 
-        <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-[#111111] flex-shrink-0">
+        <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-[#030712] flex-shrink-0 border border-[#001F54]">
           <img
             src={track.artwork || DEFAULT_ALBUM_ART}
             alt={track.title}
@@ -77,13 +77,13 @@ export const TrackListItem: React.FC<TrackListItemProps> = ({
         </div>
 
         <div className="min-w-0 flex-1 pr-2">
-          <h4 className={`text-sm font-medium truncate ${isCurrent ? 'text-[#0057B8] font-semibold' : 'text-white'}`}>
+          <h4 className={`text-sm font-medium truncate ${isCurrent ? 'text-[#00C2FF] font-semibold' : 'text-white'}`}>
             {track.title}
           </h4>
           <div className="flex items-center gap-2 text-xs text-[#B3B3B3] truncate mt-0.5">
             <span>{track.artist}</span>
             {track.isLocal && (
-              <span className="px-1.5 py-0.2 bg-[#001F54]/40 text-blue-300 rounded text-[10px] font-sans">MP3</span>
+              <span className="px-1.5 py-0.2 bg-[#001F54] text-[#00C2FF] border border-[#00C2FF]/30 rounded text-[10px] font-sans">MP3</span>
             )}
           </div>
         </div>
@@ -96,10 +96,10 @@ export const TrackListItem: React.FC<TrackListItemProps> = ({
 
         <button
           onClick={(e) => onToggleLike(track, e)}
-          className="p-1.5 text-[#B3B3B3] hover:text-[#001F54] transition-colors"
+          className="p-1.5 text-[#B3B3B3] hover:text-[#E53935] transition-colors"
           title={isLiked ? "Unlike" : "Like"}
         >
-          <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#001F54] text-[#001F54]' : ''}`} />
+          <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#E53935] text-[#E53935]' : ''}`} />
         </button>
 
         {onMoreOptions && (

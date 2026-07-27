@@ -13,6 +13,11 @@ import { PlayerBar } from './components/PlayerBar';
 import { FullScreenPlayer } from './components/FullScreenPlayer';
 import { LyricsModal } from './components/LyricsModal';
 import { QueueModal } from './components/QueueModal';
+import { EqualizerModal } from './components/EqualizerModal';
+import { APKDownloadModal } from './components/APKDownloadModal';
+import { audioEngine } from './services/audioEngine';
+import { getAllOfflineTracks, saveTrackOffline } from './services/offlineStorage';
+import { nativeService } from './services/nativeService';
 
 import { HomeView } from './views/HomeView';
 import { SearchView } from './views/SearchView';
@@ -21,7 +26,19 @@ import { PodcastsView } from './views/PodcastsView';
 import { FireMixView } from './views/FireMixView';
 import { LibraryView } from './views/LibraryView';
 import { ProfileView } from './views/ProfileView';
-import { fetchHomeFeaturedTracks } from './services/audius';
+import { AdminDashboard } from './admin/AdminDashboard';
+import { ArtistPortal } from './artist/ArtistPortal';
+import { fetchHomeFeaturedTracks, searchTracks } from './services/audius';
+
+import { AIVoiceModal } from './components/AIVoiceModal';
+import { AIRecommendationHub } from './components/AIRecommendationHub';
+import { VoiceSearchResult } from './ai/types';
+import { listeningInsightsService } from './ai/listeningInsights';
+
+import { appUpdateService, VersionInfo } from './services/appUpdateService';
+import { InAppUpdateModal } from './components/InAppUpdateModal';
+import { MaintenanceModeBanner } from './components/MaintenanceModeBanner';
+import { adminService } from './admin/services/adminService';
 
 export default function App() {
   // Navigation
@@ -41,10 +58,40 @@ export default function App() {
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
 
-  // Modals
+  // Modals & Search Query
   const [showFullScreenPlayer, setShowFullScreenPlayer] = useState<boolean>(false);
   const [showLyrics, setShowLyrics] = useState<boolean>(false);
   const [showQueue, setShowQueue] = useState<boolean>(false);
+  const [showEqualizer, setShowEqualizer] = useState<boolean>(false);
+  const [showAPKModal, setShowAPKModal] = useState<boolean>(false);
+  const [showVoiceModal, setShowVoiceModal] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Version & Maintenance State
+  const [versionInfo, setVersionInfo] = useState<VersionInfo>(() => appUpdateService.checkVersion());
+  const [showUpdateModal, setShowUpdateModal] = useState<boolean>(versionInfo.updateAvailable);
+  const [isMaintenanceMode, setIsMaintenanceMode] = useState<boolean>(() => adminService.getSettings().maintenanceMode);
+  const [bypassMaintenance, setBypassMaintenance] = useState<boolean>(false);
+
+  // Offline Mode & Phone Library State
+  const [isOfflineMode, setIsOfflineMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('maxfire_offline_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [phoneTracks, setPhoneTracks] = useState<Track[]>(() => {
+    try {
+      const saved = localStorage.getItem('maxfire_phone_tracks');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [offlineTracks, setOfflineTracks] = useState<Track[]>([]);
 
   // Saved Data State
   const [likedSongs, setLikedSongs] = useState<Track[]>(() => {
@@ -116,6 +163,29 @@ export default function App() {
     localStorage.setItem('maxfire_crossfade', String(crossfadeDuration));
   }, [crossfadeDuration]);
 
+  // Sync Offline Mode State & Phone Tracks
+  useEffect(() => {
+    localStorage.setItem('maxfire_offline_mode', String(isOfflineMode));
+  }, [isOfflineMode]);
+
+  useEffect(() => {
+    localStorage.setItem('maxfire_phone_tracks', JSON.stringify(phoneTracks));
+  }, [phoneTracks]);
+
+  useEffect(() => {
+    getAllOfflineTracks().then((tracks) => {
+      setOfflineTracks(tracks);
+    });
+  }, [myUploads, phoneTracks]);
+
+  const handleToggleOfflineMode = () => {
+    setIsOfflineMode((prev) => !prev);
+  };
+
+  const handleImportPhoneTracks = (newPhoneTracks: Track[]) => {
+    setPhoneTracks((prev) => [...newPhoneTracks, ...prev]);
+  };
+
   // Firebase Auth Listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(async (u) => {
@@ -134,6 +204,31 @@ export default function App() {
     });
     return () => unsubscribe();
   }, []);
+
+  // Initialize Capacitor Native Features & Deep Links
+  useEffect(() => {
+    nativeService.initNativeFeatures((url) => {
+      if (url.includes('song/') || url.includes('track/')) {
+        setActiveTab('search');
+      } else if (url.includes('playlist/')) {
+        setActiveTab('library');
+      }
+    });
+  }, []);
+
+  // Update Native & Browser MediaSession lockscreen/notification controls
+  useEffect(() => {
+    nativeService.updateMediaSession(currentTrack, isPlaying, {
+      onPlay: () => handleTogglePlay(),
+      onPause: () => handleTogglePlay(),
+      onNext: () => handleNext(),
+      onPrev: () => handlePrev(),
+      onSeek: (time) => handleSeek(time)
+    });
+    if (currentTrack) {
+      nativeService.schedulePlaybackNotification(currentTrack);
+    }
+  }, [currentTrack, isPlaying]);
 
   // Preload Global Most Popular Music in Background on App Mount
   useEffect(() => {
@@ -194,13 +289,35 @@ export default function App() {
     if (currentUrlIndex === -1) currentUrlIndex = 0;
 
     const newAudio = new Audio();
+    newAudio.crossOrigin = 'anonymous';
     newAudio.preload = 'auto';
     newAudio.src = streamUrls[currentUrlIndex] || currentTrack.streamUrl;
+    
+    // Attach to Audio Engine and resume Web Audio Context
+    audioEngine.resumeAudioContext();
+    audioEngine.attachToAudioElement(newAudio);
 
     activeAudioRef.current = newAudio;
     crossfadeTriggeredRef.current = false;
 
+    let bufferTimeoutId: any = null;
+
+    const resetBufferTimeout = () => {
+      if (bufferTimeoutId) clearTimeout(bufferTimeoutId);
+      // If audio hasn't started playing within 3 seconds, fast-fail to next stream URL to avoid wasting time
+      bufferTimeoutId = setTimeout(() => {
+        if (activeAudioRef.current === newAudio && newAudio.paused && newAudio.currentTime === 0) {
+          console.warn(`Stream node timed out for track "${currentTrack.title}", fast-switching node...`);
+          tryNextStreamUrl();
+        }
+      }, 3000);
+    };
+
     const handleTimeUpdate = () => {
+      if (bufferTimeoutId) {
+        clearTimeout(bufferTimeoutId);
+        bufferTimeoutId = null;
+      }
       if (activeAudioRef.current === newAudio) {
         setCurrentTime(newAudio.currentTime);
         if (!isNaN(newAudio.duration)) setDuration(newAudio.duration);
@@ -224,12 +341,46 @@ export default function App() {
       }
     };
 
+    const playNativeFallback = () => {
+      if (activeAudioRef.current && activeAudioRef.current !== newAudio) return;
+      console.warn(`Playing "${currentTrack.title}" in Native Direct Output mode for 100% sound guarantee...`);
+      const nativeAudio = new Audio();
+      nativeAudio.preload = 'auto';
+      nativeAudio.src = streamUrls[0] || currentTrack.streamUrl;
+      nativeAudio.volume = targetVol;
+      activeAudioRef.current = nativeAudio;
+
+      nativeAudio.addEventListener('timeupdate', () => {
+        if (activeAudioRef.current === nativeAudio) {
+          setCurrentTime(nativeAudio.currentTime);
+          if (!isNaN(nativeAudio.duration)) setDuration(nativeAudio.duration);
+        }
+      });
+      nativeAudio.addEventListener('ended', () => {
+        if (activeAudioRef.current === nativeAudio) handleAutoNext();
+      });
+      nativeAudio.addEventListener('error', () => {
+        console.warn(`Native fallback failed for "${currentTrack.title}", auto-skipping...`);
+        setIsPlaying(false);
+        setTimeout(() => handleAutoNext(), 400);
+      });
+
+      nativeAudio
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch((err) => {
+          console.warn('Native fallback play error:', err);
+          setIsPlaying(false);
+        });
+    };
+
     const tryNextStreamUrl = () => {
       if (activeAudioRef.current !== newAudio) return;
       currentUrlIndex++;
       if (currentUrlIndex < streamUrls.length) {
         console.warn(`Stream node failed for track "${currentTrack.title}", trying node ${currentUrlIndex + 1}/${streamUrls.length}...`);
         newAudio.src = streamUrls[currentUrlIndex];
+        resetBufferTimeout();
         newAudio
           .play()
           .then(() => setIsPlaying(true))
@@ -239,9 +390,8 @@ export default function App() {
             }
           });
       } else {
-        console.warn(`All stream nodes failed for track "${currentTrack.title}", auto-skipping to next track.`);
-        setIsPlaying(false);
-        setTimeout(() => handleAutoNext(), 500);
+        // Fallback to Native Direct Playback mode
+        playNativeFallback();
       }
     };
 
@@ -250,6 +400,8 @@ export default function App() {
         tryNextStreamUrl();
       }
     };
+
+    resetBufferTimeout();
 
     newAudio.addEventListener('timeupdate', handleTimeUpdate);
     newAudio.addEventListener('ended', handleEnded);
@@ -334,6 +486,7 @@ export default function App() {
     });
 
     return () => {
+      if (bufferTimeoutId) clearTimeout(bufferTimeoutId);
       newAudio.removeEventListener('timeupdate', handleTimeUpdate);
       newAudio.removeEventListener('ended', handleEnded);
       newAudio.removeEventListener('error', handleError);
@@ -342,8 +495,11 @@ export default function App() {
 
   // Toggle Play / Pause
   const handleTogglePlay = async () => {
+    nativeService.triggerHaptic('medium');
     const audio = activeAudioRef.current;
     if (!audio || !currentTrack) return;
+
+    audioEngine.resumeAudioContext();
 
     if (isPlaying) {
       audio.pause();
@@ -370,6 +526,8 @@ export default function App() {
 
   // Play explicit track
   const handlePlayTrack = (track: Track, newQueue?: Track[]) => {
+    audioEngine.resumeAudioContext();
+    listeningInsightsService.recordTrackPlay(track.duration || 180);
     let targetQueue = queue;
     if (newQueue && newQueue.length > 0) {
       targetQueue = newQueue;
@@ -388,8 +546,38 @@ export default function App() {
     }
   };
 
+  // AI & Voice Search Handlers
+  const handlePlayQueryTracks = async (query: string, title?: string) => {
+    setSearchQuery(query);
+    setActiveTab('search');
+    try {
+      const tracks = await searchTracks(query, 0, 15);
+      if (tracks && tracks.length > 0) {
+        handlePlayTrack(tracks[0], tracks);
+      }
+    } catch {
+      // fallback handled in search view
+    }
+  };
+
+  const handleVoiceCommand = (result: VoiceSearchResult) => {
+    if (result.actionTaken === 'play_liked') {
+      if (likedSongs.length > 0) {
+        handlePlayTrack(likedSongs[0], likedSongs);
+      } else {
+        setActiveTab('library');
+      }
+    } else if (result.queryTerm) {
+      handlePlayQueryTracks(result.queryTerm);
+    } else {
+      setActiveTab('search');
+    }
+  };
+
   // Next Track
   const handleNext = () => {
+    nativeService.triggerHaptic('light');
+    audioEngine.resumeAudioContext();
     if (queue.length === 0) return;
 
     if (isShuffle) {
@@ -407,6 +595,8 @@ export default function App() {
 
   // Previous Track
   const handlePrev = () => {
+    nativeService.triggerHaptic('light');
+    audioEngine.resumeAudioContext();
     if (queue.length === 0) return;
 
     if (currentTime > 3 && activeAudioRef.current) {
@@ -485,6 +675,7 @@ export default function App() {
 
   const handleToggleLike = (track: Track, e: React.MouseEvent) => {
     e.stopPropagation();
+    nativeService.triggerHaptic('medium');
     setLikedSongs((prev) => {
       const exists = prev.some((t) => t.id === track.id);
       if (exists) {
@@ -597,10 +788,15 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         user={user}
+        onOpenEqualizer={() => setShowEqualizer(true)}
+        isOfflineMode={isOfflineMode}
+        onToggleOfflineMode={handleToggleOfflineMode}
+        onOpenAPKModal={() => setShowAPKModal(true)}
+        onOpenVoiceSearch={() => setShowVoiceModal(true)}
       />
 
       {/* Active Tab View Rendering */}
-      <main className="w-full flex-1">
+      <main className="w-full flex-1 pb-24">
         {activeTab === 'home' && (
           <HomeView
             currentTrack={currentTrack}
@@ -608,6 +804,7 @@ export default function App() {
             onPlayTrack={handlePlayTrack}
             isLiked={isLiked}
             onToggleLike={handleToggleLike}
+            onOpenAIStudio={() => setActiveTab('ai')}
           />
         )}
 
@@ -618,7 +815,18 @@ export default function App() {
             onPlayTrack={handlePlayTrack}
             isLiked={isLiked}
             onToggleLike={handleToggleLike}
+            initialQuery={searchQuery}
           />
+        )}
+
+        {activeTab === 'ai' && (
+          <div className="max-w-7xl mx-auto px-4 py-4">
+            <AIRecommendationHub
+              onPlayQueryTracks={handlePlayQueryTracks}
+              onPlayTrack={handlePlayTrack}
+              onOpenVoiceSearch={() => setShowVoiceModal(true)}
+            />
+          </div>
         )}
 
         {activeTab === 'radio' && (
@@ -662,6 +870,12 @@ export default function App() {
             playlists={playlists}
             currentTrack={currentTrack}
             isPlaying={isPlaying}
+            isOfflineMode={isOfflineMode}
+            onToggleOfflineMode={handleToggleOfflineMode}
+            offlineTracks={offlineTracks}
+            phoneTracks={phoneTracks}
+            onImportPhoneTracks={handleImportPhoneTracks}
+            onOpenAPKModal={() => setShowAPKModal(true)}
             onPlayTrack={handlePlayTrack}
             isLiked={isLiked}
             onToggleLike={handleToggleLike}
@@ -681,7 +895,21 @@ export default function App() {
             onLoginGoogle={handleLoginGoogle}
             onLogout={handleLogout}
             onSyncFirestore={handleSyncFirestore}
+            onOpenAdmin={() => setActiveTab('admin')}
+            onOpenArtistPortal={() => setActiveTab('artist')}
           />
+        )}
+
+        {activeTab === 'admin' && (
+          <div className="fixed inset-0 z-50 bg-[#030712] overflow-y-auto">
+            <AdminDashboard onExitAdmin={() => setActiveTab('home')} />
+          </div>
+        )}
+
+        {activeTab === 'artist' && (
+          <div className="fixed inset-0 z-50 bg-[#030712] overflow-y-auto">
+            <ArtistPortal onExitPortal={() => setActiveTab('home')} />
+          </div>
         )}
       </main>
 
@@ -697,6 +925,7 @@ export default function App() {
         onOpenFullScreen={() => setShowFullScreenPlayer(true)}
         onOpenLyrics={() => setShowLyrics(true)}
         onOpenQueue={() => setShowQueue(true)}
+        onOpenEqualizer={() => setShowEqualizer(true)}
         onToggleCrossfade={handleToggleCrossfade}
         isLiked={currentTrack ? isLiked(currentTrack.id) : false}
         onToggleLike={handleToggleLike}
@@ -731,6 +960,7 @@ export default function App() {
         onToggleLike={handleToggleLike}
         onOpenLyrics={() => setShowLyrics(true)}
         onOpenQueue={() => setShowQueue(true)}
+        onOpenEqualizer={() => setShowEqualizer(true)}
         onAddToQueue={handleAddToQueue}
         onAddToPlaylistPrompt={handleAddToPlaylistPrompt}
       />
@@ -741,6 +971,12 @@ export default function App() {
         currentTime={currentTime}
         isOpen={showLyrics}
         onClose={() => setShowLyrics(false)}
+      />
+
+      {/* Sound Booster & Equalizer Modal */}
+      <EqualizerModal
+        isOpen={showEqualizer}
+        onClose={() => setShowEqualizer(false)}
       />
 
       {/* Queue Drawer Modal */}
@@ -759,6 +995,33 @@ export default function App() {
         isLiked={isLiked}
         onToggleLike={handleToggleLike}
       />
+      {/* APK Download Modal */}
+      <APKDownloadModal
+        isOpen={showAPKModal}
+        onClose={() => setShowAPKModal(false)}
+      />
+
+      {/* Max Fire AI Voice Modal */}
+      <AIVoiceModal
+        isOpen={showVoiceModal}
+        onClose={() => setShowVoiceModal(false)}
+        onVoiceCommand={handleVoiceCommand}
+      />
+
+      {/* In-App Release Update Modal */}
+      <InAppUpdateModal
+        versionInfo={versionInfo}
+        isOpen={showUpdateModal}
+        onClose={() => setShowUpdateModal(false)}
+      />
+
+      {/* Maintenance Mode Overlay */}
+      {isMaintenanceMode && !bypassMaintenance && (
+        <MaintenanceModeBanner
+          isAdmin={user?.email === 'admin@maxfiremusic.com'}
+          onBypass={() => setBypassMaintenance(true)}
+        />
+      )}
     </div>
   );
 }

@@ -62,7 +62,7 @@ export const BoomplayPlaylistModal: React.FC<BoomplayPlaylistModalProps> = ({
         <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#001F54]/40 bg-[#000a1a]/60">
           <div className="flex items-center gap-2">
             <Disc3 className="w-6 h-6 text-[#0057B8] animate-spin" style={{ animationDuration: '6s' }} />
-            <span className="text-xs uppercase font-black tracking-widest text-[#0057B8]">BOOMPLAY PLAYLIST</span>
+            <span className="text-xs uppercase font-black tracking-widest text-[#0057B8]">MAX FIRE PLAYLIST</span>
           </div>
           <button
             onClick={onClose}
@@ -84,7 +84,7 @@ export const BoomplayPlaylistModal: React.FC<BoomplayPlaylistModalProps> = ({
 
           <div className="flex-1 text-center sm:text-left space-y-3">
             <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded bg-[#001F54] text-[#0057B8] border border-[#0057B8]/40">
-              BOOMPLAY CURATED
+              MAX FIRE CURATED
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">{title}</h1>
             {description && <p className="text-xs sm:text-sm text-[#B3B3B3]">{description}</p>}

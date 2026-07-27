@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "short_name": "MAX FIRE",
+  "name": "MAX FIRE Stream - Free Music Player",
+  "icons": [
+    {
+      "src": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=192&auto=format&fit=crop&q=80",
+      "type": "image/jpeg",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=512&auto=format&fit=crop&q=80",
+      "type": "image/jpeg",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#000000",
+  "theme_color": "#001F54",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "/",
+  "categories": ["music", "entertainment"],
+  "prefer_related_applications": false,
+  "description": "100% Free Music Player with 10-Band EQ, Offline Mode, and Phone Storage Link."
+}

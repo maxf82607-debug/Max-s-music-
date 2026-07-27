@@ -47,7 +47,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
               e.stopPropagation();
               onPlay(track);
             }}
-            className="w-11 h-11 rounded-full bg-[#001F54] text-white flex items-center justify-center shadow-[0_0_15px_rgba(0,31,84,0.8)] transform transition-transform duration-200 hover:scale-110 active:scale-95"
+            className="w-11 h-11 rounded-full bg-gradient-to-r from-[#E53935] to-[#B71C1C] text-white flex items-center justify-center shadow-[0_0_15px_rgba(229,57,53,0.8)] transform transition-transform duration-200 hover:scale-110 active:scale-95 border border-[#FFC107]/30"
           >
             {isCurrent && isPlaying ? (
               <Pause className="w-5 h-5 fill-current" />
@@ -59,17 +59,17 @@ export const TrackCard: React.FC<TrackCardProps> = ({
 
         {/* Playing Equalizer Indicator */}
         {isCurrent && isPlaying && (
-          <div className="absolute bottom-2 left-2 flex items-end space-x-1 bg-black/70 px-2 py-1 rounded-md backdrop-blur-sm">
-            <span className="w-1 bg-[#001F54] rounded-full animate-eq-1" />
-            <span className="w-1 bg-[#001F54] rounded-full animate-eq-2" />
-            <span className="w-1 bg-[#001F54] rounded-full animate-eq-3" />
+          <div className="absolute bottom-2 left-2 flex items-end space-x-1 bg-black/80 px-2 py-1 rounded-md backdrop-blur-sm border border-[#00C2FF]/30">
+            <span className="w-1 bg-[#00C2FF] rounded-full animate-eq-1" />
+            <span className="w-1 bg-[#00C2FF] rounded-full animate-eq-2" />
+            <span className="w-1 bg-[#00C2FF] rounded-full animate-eq-3" />
           </div>
         )}
       </div>
 
       <div className="flex items-start justify-between gap-1">
         <div className="min-w-0 flex-1">
-          <h3 className={`text-sm font-semibold truncate leading-snug ${isCurrent ? 'text-[#0057B8]' : 'text-white'}`}>
+          <h3 className={`text-sm font-semibold truncate leading-snug ${isCurrent ? 'text-[#00C2FF]' : 'text-white'}`}>
             {track.title}
           </h3>
           <p className="text-xs text-[#B3B3B3] truncate mt-0.5">{track.artist}</p>
@@ -78,10 +78,10 @@ export const TrackCard: React.FC<TrackCardProps> = ({
         <div className="flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
           <button
             onClick={(e) => onToggleLike(track, e)}
-            className="p-1 text-[#B3B3B3] hover:text-[#001F54] transition-colors"
+            className="p-1 text-[#B3B3B3] hover:text-[#E53935] transition-colors"
             title={isLiked ? "Unlike" : "Like"}
           >
-            <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#001F54] text-[#001F54]' : ''}`} />
+            <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#E53935] text-[#E53935]' : ''}`} />
           </button>
           {onMoreOptions && (
             <button

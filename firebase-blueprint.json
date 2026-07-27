@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "users": {
+      "title": "users",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["Owner", "Administrator", "Moderator", "Verified Artist", "Artist", "Premium User", "Standard User", "Guest"] },
+        "country": { "type": "string" },
+        "language": { "type": "string" },
+        "subscription": { "type": "string" },
+        "favoritesCount": { "type": "number" },
+        "followers": { "type": "number" },
+        "following": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "lastLogin": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "artists": {
+      "title": "artists",
+      "type": "object",
+      "properties": {
+        "artistId": { "type": "string" },
+        "name": { "type": "string" },
+        "biography": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "photo": { "type": "string" },
+        "headerImage": { "type": "string" },
+        "genres": { "type": "array", "items": { "type": "string" } },
+        "monthlyListeners": { "type": "number" },
+        "followers": { "type": "number" },
+        "albums": { "type": "array", "items": { "type": "string" } },
+        "socialLinks": { "type": "object" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["artistId", "name"]
+    },
+    "songs": {
+      "title": "songs",
+      "type": "object",
+      "properties": {
+        "songId": { "type": "string" },
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "albumId": { "type": "string" },
+        "duration": { "type": "number" },
+        "genre": { "type": "string" },
+        "coverImage": { "type": "string" },
+        "audioURL": { "type": "string" },
+        "lyrics": { "type": "string" },
+        "releaseDate": { "type": "string" },
+        "playCount": { "type": "number" },
+        "likes": { "type": "number" },
+        "isExplicit": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "licenseStatus": { "type": "string" }
+      },
+      "required": ["songId", "title", "artistId", "audioURL"]
+    },
+    "albums": {
+      "title": "albums",
+      "type": "object",
+      "properties": {
+        "albumId": { "type": "string" },
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "cover": { "type": "string" },
+        "genre": { "type": "string" },
+        "releaseDate": { "type": "string" },
+        "trackCount": { "type": "number" },
+        "totalDuration": { "type": "number" }
+      },
+      "required": ["albumId", "title", "artistId"]
+    },
+    "playlists": {
+      "title": "playlists",
+      "type": "object",
+      "properties": {
+        "playlistId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "cover": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public", "private", "unlisted"] },
+        "songCount": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["playlistId", "ownerId", "title"]
+    },
+    "favorites": {
+      "title": "favorites",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["song", "album", "artist", "playlist"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "targetId", "targetType"]
+    },
+    "history": {
+      "title": "history",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "songId": { "type": "string" },
+        "playedAt": { "type": "string" },
+        "durationPlayed": { "type": "number" },
+        "completionRate": { "type": "number" }
+      },
+      "required": ["userId", "songId"]
+    },
+    "reports": {
+      "title": "reports",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "reviewed", "resolved", "dismissed"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["reportId", "targetType", "targetId", "reason"]
+    }
+  }
+}

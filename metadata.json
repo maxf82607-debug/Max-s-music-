@@ -1,6 +1,6 @@
 {
-  "name": "MAX FIRE",
-  "description": "Premium global music streaming web app with Audius music, lyrics, playlists, and cloud sync.",
+  "name": "Max Fire Music",
+  "description": "Production-ready music streaming platform with Audius integration, offline playback, equalizer, lyrics, and cloud sync.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

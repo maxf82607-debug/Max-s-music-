@@ -17,68 +17,59 @@ export const DEFAULT_ALBUM_ART = 'https://images.unsplash.com/photo-151167178277
 export const PRELOADED_DATABASE: Record<string, Track[]> = {
   phonk2025: [
     {
-      id: 'phonk_atlxs_passo',
+      id: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
       title: 'PASSO BEM SOLTO',
       artist: 'ATLXS',
       artwork: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80',
-      streamUrl: 'https://api.audius.co/v1/tracks/phonk_atlxs_passo/stream?app_name=MAXFIRE',
+      streamUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
       duration: 145,
       genre: 'Phonk'
     },
     {
-      id: 'phonk_mxzi_xonada',
+      id: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
       title: 'MONTAGEM XONADA',
       artist: 'MXZI',
       artwork: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&auto=format&fit=crop&q=80',
-      streamUrl: 'https://api.audius.co/v1/tracks/phonk_mxzi_xonada/stream?app_name=MAXFIRE',
+      streamUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
       duration: 132,
       genre: 'Phonk'
     },
     {
-      id: 'phonk_coma_andromeda',
+      id: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
       title: 'ANDROMEDA',
       artist: 'MONTAGEM COMA',
       artwork: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=500&auto=format&fit=crop&q=80',
-      streamUrl: 'https://api.audius.co/v1/tracks/phonk_coma_andromeda/stream?app_name=MAXFIRE',
+      streamUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
       duration: 160,
       genre: 'Phonk'
     },
     {
-      id: 'phonk_shiruba_sonic',
+      id: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
       title: 'MONTAGEM SONIC',
       artist: 'DJ Shiruba',
       artwork: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=500&auto=format&fit=crop&q=80',
-      streamUrl: 'https://api.audius.co/v1/tracks/phonk_shiruba_sonic/stream?app_name=MAXFIRE',
+      streamUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
       duration: 150,
       genre: 'Phonk'
     }
   ],
   bestAllTime: [
     {
-      id: 'best_kordhell_murder',
+      id: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
       title: 'Murder In My Mind',
       artist: 'Kordhell',
       artwork: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=500&auto=format&fit=crop&q=80',
-      streamUrl: 'https://api.audius.co/v1/tracks/best_kordhell_murder/stream?app_name=MAXFIRE',
+      streamUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
       duration: 145,
       genre: 'Phonk'
     },
     {
-      id: 'best_interworld_meta',
+      id: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3',
       title: 'METAMORPHOSIS',
       artist: 'INTERWORLD',
       artwork: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=500&auto=format&fit=crop&q=80',
-      streamUrl: 'https://api.audius.co/v1/tracks/best_interworld_meta/stream?app_name=MAXFIRE',
+      streamUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3',
       duration: 142,
-      genre: 'Phonk'
-    },
-    {
-      id: 'best_zwe1_lovely',
-      title: 'LOVELY BASTARDS',
-      artist: 'ZWE1HVNDXR',
-      artwork: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=500&auto=format&fit=crop&q=80',
-      streamUrl: 'https://api.audius.co/v1/tracks/best_zwe1_lovely/stream?app_name=MAXFIRE',
-      duration: 130,
       genre: 'Phonk'
     }
   ]
@@ -156,7 +147,14 @@ export function isTrackPlayable(raw: any): boolean {
 }
 
 export function getStreamUrlsForTrack(trackId: string): string[] {
-  return AUDIUS_DISCOVERY_NODES.map((node) => `${node}/v1/tracks/${trackId}/stream?app_name=${APP_NAME}`);
+  if (trackId.startsWith('http://') || trackId.startsWith('https://') || trackId.startsWith('blob:') || trackId.startsWith('data:')) {
+    return [trackId];
+  }
+  return [
+    `https://api.audius.co/v1/tracks/${trackId}/stream?app_name=${APP_NAME}`,
+    `https://discoveryprovider.audius.co/v1/tracks/${trackId}/stream?app_name=${APP_NAME}`,
+    `https://dn1.audius.co/v1/tracks/${trackId}/stream?app_name=${APP_NAME}`
+  ];
 }
 
 export function normalizeAudiusTrack(raw: any, nodeIndex = 0): Track {

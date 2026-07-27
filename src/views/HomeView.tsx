@@ -12,6 +12,7 @@ interface HomeViewProps {
   isLiked: (trackId: string) => boolean;
   onToggleLike: (track: Track, e: React.MouseEvent) => void;
   onAddToQueue?: (track: Track) => void;
+  onOpenAIStudio?: () => void;
 }
 
 interface CuratedPlaylist {
@@ -23,10 +24,10 @@ interface CuratedPlaylist {
   badge: string;
 }
 
-const BOOMPLAY_CHARTS: CuratedPlaylist[] = [
+const MAXFIRE_CHARTS: CuratedPlaylist[] = [
   {
     id: 'top100_global',
-    title: 'Boomplay Top 100 Global',
+    title: 'MAX FIRE Top 100 Global',
     description: 'The most streamed tracks across the world right now.',
     query: 'trending',
     cover: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=500&auto=format&fit=crop&q=80',
@@ -212,9 +213,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
             <span>MAX FIRE</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-[#001F54] text-[#0057B8] font-bold uppercase tracking-wider">Global</span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#001F54] border border-[#00C2FF]/40 text-[#00C2FF] font-bold uppercase tracking-wider">
+              Global
+            </span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#B3B3B3] mt-1">Discover trending tracks & genre playlists</p>
+          <p className="text-xs sm:text-sm text-[#B3B3B3] mt-1">Discover trending tracks, genre charts & curated mixes</p>
         </div>
       </div>
 
@@ -224,8 +227,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onClick={() => setSelectedGenreId('all')}
           className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
             selectedGenreId === 'all'
-              ? 'bg-[#001F54] text-white shadow-[0_0_12px_rgba(0,31,84,0.6)]'
-              : 'bg-[#0A0A0A] border border-[#111111] text-[#B3B3B3] hover:text-white'
+              ? 'bg-[#001F54] text-white border border-[#00C2FF]/60 shadow-[0_0_12px_rgba(0,194,255,0.4)]'
+              : 'bg-[#0B1528] border border-[#001F54] text-[#B3B3B3] hover:text-white'
           }`}
         >
           All Genres
@@ -236,8 +239,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onClick={() => setSelectedGenreId(g.id)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
               selectedGenreId === g.id
-                ? 'bg-[#001F54] text-white shadow-[0_0_12px_rgba(0,31,84,0.6)]'
-                : 'bg-[#0A0A0A] border border-[#111111] text-[#B3B3B3] hover:text-white'
+                ? 'bg-[#001F54] text-white border border-[#00C2FF]/60 shadow-[0_0_12px_rgba(0,194,255,0.4)]'
+                : 'bg-[#0B1528] border border-[#001F54] text-[#B3B3B3] hover:text-white'
             }`}
           >
             {g.name}
@@ -245,27 +248,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ))}
       </div>
 
-      {/* Boomplay Curated Playlists & Charts Section */}
+      {/* MAX FIRE Curated Playlists & Charts Section */}
       {selectedGenreId === 'all' && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[#0057B8] text-xl font-bold uppercase tracking-wide flex items-center gap-2">
-              <Sparkles className="w-5 h-5" />
-              <span>Boomplay Playlists & Charts</span>
+            <h2 className="text-[#00C2FF] text-xl font-bold uppercase tracking-wide flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#FFC107]" />
+              <span>MAX FIRE Playlists & Charts</span>
             </h2>
             <span className="text-xs text-[#B3B3B3]">Curated Daily</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            {BOOMPLAY_CHARTS.map((chart) => (
+            {MAXFIRE_CHARTS.map((chart) => (
               <div
                 key={chart.id}
                 onClick={() => handleOpenCuratedPlaylist(chart)}
-                className="card-maxfire rounded-xl p-3 bg-[#0A0A0A] border border-[#111111] hover:border-[#0057B8] cursor-pointer transition-all hover:scale-[1.02] space-y-2 group"
+                className="card-maxfire rounded-xl p-3 bg-[#0B1528] border border-[#001F54] hover:border-[#00C2FF] cursor-pointer transition-all hover:scale-[1.02] space-y-2 group"
               >
-                <div className="relative aspect-square w-full rounded-lg overflow-hidden border border-[#222]">
+                <div className="relative aspect-square w-full rounded-lg overflow-hidden border border-[#001F54]">
                   <img src={chart.cover} alt={chart.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#001F54] text-white text-[9px] font-black uppercase">
+                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#001F54] text-white text-[9px] font-black uppercase border border-[#0057B8]">
                     {chart.badge}
                   </span>
                 </div>
@@ -284,14 +287,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <section className="space-y-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Flame className="w-5 h-5 text-[#0057B8]" />
-              <h2 className="text-[#0057B8] text-xl font-bold uppercase tracking-wide">Trending Now</h2>
-              <span className="text-xs text-[#B3B3B3] font-mono">({trendingTracks.length})</span>
+              <Flame className="w-5 h-5 text-[#E53935]" />
+              <h2 className="text-white text-xl font-bold uppercase tracking-wide">Trending Now</h2>
+              <span className="text-xs text-[#00C2FF] font-mono">({trendingTracks.length})</span>
             </div>
             {trendingTracks.length > 0 && (
               <button
                 onClick={() => handlePlayCollection(trendingTracks)}
-                className="text-xs font-semibold text-[#0057B8] hover:text-white uppercase tracking-wider flex items-center gap-1 transition-colors"
+                className="text-xs font-semibold text-[#00C2FF] hover:text-white uppercase tracking-wider flex items-center gap-1 transition-colors"
               >
                 <span>Play All</span>
                 <ChevronRight className="w-4 h-4" />
@@ -302,11 +305,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {loadingTrending ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
               {Array.from({ length: 10 }).map((_, i) => (
-                <div key={i} className="bg-[#0A0A0A] border border-[#111111] rounded-xl p-3 animate-pulse h-48" />
+                <div key={i} className="bg-[#0B1528] border border-[#001F54] rounded-xl p-3 animate-pulse h-48" />
               ))}
             </div>
           ) : trendingTracks.length === 0 ? (
-            <div className="bg-[#0A0A0A] border border-[#111111] rounded-xl p-6 text-center text-[#B3B3B3]">
+            <div className="bg-[#0B1528] border border-[#001F54] rounded-xl p-6 text-center text-[#B3B3B3]">
               Unable to load trending tracks right now.
             </div>
           ) : (
@@ -330,29 +333,29 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* 2. Featured Moods & Genres Quick Cards */}
       {selectedGenreId === 'all' && (
         <section className="space-y-4">
-          <h2 className="text-[#0057B8] text-xl font-bold uppercase tracking-wide">Featured Moods & Genres</h2>
+          <h2 className="text-[#00C2FF] text-xl font-bold uppercase tracking-wide">Featured Moods & Genres</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             <div
               onClick={() => setSelectedGenreId('phonks')}
-              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#8E0E00] to-black border border-[#111111] flex items-center justify-center cursor-pointer hover:border-[#0057B8] transition-all hover:scale-[1.02] shadow-sm"
+              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#E53935] via-[#001F54] to-[#030712] border border-[#001F54] flex items-center justify-center cursor-pointer hover:border-[#00C2FF] transition-all hover:scale-[1.02] shadow-sm"
             >
               <span className="font-black uppercase tracking-tighter text-base sm:text-lg text-white">Phonks</span>
             </div>
             <div
               onClick={() => setSelectedGenreId('afrobeats')}
-              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#001F54] to-black border border-[#111111] flex items-center justify-center cursor-pointer hover:border-[#0057B8] transition-all hover:scale-[1.02] shadow-sm"
+              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#0057B8] via-[#001F54] to-[#030712] border border-[#001F54] flex items-center justify-center cursor-pointer hover:border-[#00C2FF] transition-all hover:scale-[1.02] shadow-sm"
             >
               <span className="font-black uppercase tracking-tighter text-base sm:text-lg text-white">Afrobeats</span>
             </div>
             <div
               onClick={() => setSelectedGenreId('hiphop')}
-              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#0057B8] to-black border border-[#111111] flex items-center justify-center cursor-pointer hover:border-[#0057B8] transition-all hover:scale-[1.02] shadow-sm"
+              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#001F54] via-[#060D1B] to-[#030712] border border-[#001F54] flex items-center justify-center cursor-pointer hover:border-[#00C2FF] transition-all hover:scale-[1.02] shadow-sm"
             >
               <span className="font-black uppercase tracking-tighter text-base sm:text-lg text-white">Hip Hop</span>
             </div>
             <div
               onClick={() => setSelectedGenreId('edm')}
-              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#11998E] to-black border border-[#111111] flex items-center justify-center cursor-pointer hover:border-[#0057B8] transition-all hover:scale-[1.02] shadow-sm"
+              className="h-20 sm:h-24 rounded-xl bg-gradient-to-br from-[#00C2FF]/30 via-[#001F54] to-[#030712] border border-[#001F54] flex items-center justify-center cursor-pointer hover:border-[#00C2FF] transition-all hover:scale-[1.02] shadow-sm"
             >
               <span className="font-black uppercase tracking-tighter text-base sm:text-lg text-white">EDM</span>
             </div>
@@ -368,15 +371,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           return (
             <div key={genre.id} className="space-y-3">
-              <div className="flex items-center justify-between border-b border-[#111111] pb-2">
+              <div className="flex items-center justify-between border-b border-[#001F54] pb-2">
                 <div className="flex items-center gap-2">
-                  <Music className="w-4 h-4 text-[#0057B8]" />
+                  <Music className="w-4 h-4 text-[#00C2FF]" />
                   <h2 className="text-base sm:text-lg font-bold text-white">{genre.name}</h2>
                 </div>
                 {tracksToShow.length > 0 && (
                   <button
                     onClick={() => handlePlayCollection(data.tracks)}
-                    className="text-xs font-semibold text-[#0057B8] hover:text-white transition-colors"
+                    className="text-xs font-semibold text-[#00C2FF] hover:text-white transition-colors"
                   >
                     Play Playlist
                   </button>
@@ -407,17 +410,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     onClick={() => handleLoadMoreGenre(genre.id, genre.query)}
                     disabled={data.loading}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0A0A0A] hover:bg-[#001F54] border border-[#111111] hover:border-[#001F54] text-xs font-semibold text-white transition-all group shadow-sm disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0B1528] hover:bg-[#001F54] border border-[#001F54] hover:border-[#00C2FF] text-xs font-semibold text-white transition-all group shadow-sm disabled:opacity-50"
                   >
                     {data.loading ? (
                       <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#0057B8]" />
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#00C2FF]" />
                         <span>Loading more {genre.name}...</span>
                       </>
                     ) : (
                       <>
                         <span>Load More {genre.name} (+50)</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-[#0057B8] group-hover:translate-x-0.5 transition-transform" />
+                        <ChevronRight className="w-3.5 h-3.5 text-[#00C2FF] group-hover:translate-x-0.5 transition-transform" />
                       </>
                     )}
                   </button>
